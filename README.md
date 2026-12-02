@@ -2,6 +2,42 @@
 Applied Predictive Analysis – Project 17 (AI4I 2020, Classification + Regression)
 
 ## Run
+# AI4I Predictive Maintenance
+
+## Machine Learning Based Predictive Maintenance System
+
+[![Deploy Frontend to GitHub Pages](https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml)
+
+[![Live Demo](https://img.shields.io/badge/Live-Dashboard-brightgreen)](https://rohitraj-789.github.io/APA_PROJECT_05/)
+
+### Project Overview
+
+An AI-based predictive maintenance application
+that uses machine learning to predict potential
+industrial equipment failures.
+
+### Technologies Used
+
+- Python
+- Flask
+- Pandas
+- NumPy
+- Scikit-learn
+- HTML
+- CSS
+- JavaScript
+
+### Live Demo
+
+🚀 [Launch Live Dashboard](https://rohitraj-789.github.io/APA_PROJECT_05/)
+
+### GitHub Repository
+
+[View Source Code](https://github.com/Rohitraj-789/APA_PROJECT_05)
+
+
+
+## Run
 ```bash
 pip install -r requirements.txt
 python backend/app.py          # first start builds the DB and trains the models (~1 min)
