@@ -4,8 +4,6 @@
 
 **AI4I 2020 Dataset | Machine Learning | Classification + Regression**
 
-\<p align="center">   \<a href="[https://ai4i-predictive-maintenance2.onrender.com/](https://ai4i-predictive-maintenance2.onrender.com/)">     \<img src="[https://img.shields.io/badge/Render-Live%20Application-46E3B7?logo=render&logoColor=white](https://img.shields.io/badge/Render-Live%20Application-46E3B7?logo=render\&logoColor=white)" alt="Render Deployment">   \</a>   \<a href="[https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml](https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml)">     \<img src="[https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml/badge.svg](https://github.com/Rohitraj-789/APA_PROJECT_05/actions/workflows/deploy-pages.yml/badge.svg)" alt="GitHub Pages Deployment">   \</a>   \<a href="[https://github.com/Rohitraj-789/APA_PROJECT_05](https://github.com/Rohitraj-789/APA_PROJECT_05)">     \<img src="[https://img.shields.io/badge/GitHub-Repository-black?logo=github](https://img.shields.io/badge/GitHub-Repository-black?logo=github)" alt="GitHub Repository">   \</a>   \<img src="[https://img.shields.io/badge/Python-3.12-blue?logo=python](https://img.shields.io/badge/Python-3.12-blue?logo=python)" alt="Python">   \<img src="[https://img.shields.io/badge/Framework-Flask-lightgrey?logo=flask](https://img.shields.io/badge/Framework-Flask-lightgrey?logo=flask)" alt="Flask">   \<img src="[https://img.shields.io/badge/Machine%20Learning-Scikit--learn-orange](https://img.shields.io/badge/Machine%20Learning-Scikit--learn-orange)" alt="Scikit-learn"> \</p>
-
 ---
 
 ## 🚀 Live Deployment
