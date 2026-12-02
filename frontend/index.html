@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Predictive Maintenance – Machine Failure Prediction</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mut:#6b7686;--bd:#e1e5ea;--ac:#2563eb;--ok:#16a34a;--wa:#d97706;--er:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--tx:#e6ebf2;--mut:#93a0b3;--bd:#2a3442;--ac:#60a5fa;--ok:#4ade80;--wa:#fbbf24;--er:#f87171}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:18px 24px;border-bottom:1px solid var(--bd);background:var(--card)}h1{margin:0;font-size:20px}header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;padding:10px 24px 0;flex-wrap:wrap}nav button{border:0;background:none;color:var(--mut);padding:8px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ac);border-color:var(--ac);font-weight:600}main{padding:16px 24px 40px;max-width:1100px;margin:auto}
+.tab{display:none}.tab.on{display:block}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}.card h3{margin:0 0 10px;font-size:14px;color:var(--mut);font-weight:600}
+.kpi b{display:block;font-size:26px}.kpi span{color:var(--mut);font-size:12px}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar i{width:110px;color:var(--mut);font-style:normal;flex:none}
+.bar div{height:14px;background:var(--ac);border-radius:3px;min-width:1px}.bar em{font-style:normal;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+tr.best td{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}label{font-size:12px;color:var(--mut);display:block}
+input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{background:var(--ac);color:#fff;border:0;padding:9px 18px;border-radius:6px;font:inherit;cursor:pointer}.btn.g{background:none;color:var(--ac);border:1px solid var(--ac)}
+.res{display:none;margin-top:14px}.pill{display:inline-block;padding:3px 12px;border-radius:99px;color:#fff;font-weight:700}
+.NORMAL{background:var(--ok)}.WATCH{background:var(--wa)}.ALERT{background:var(--er)}
+.meter{height:12px;background:var(--bd);border-radius:6px;position:relative;margin:10px 0}.meter div{height:100%;border-radius:6px}.meter u{position:absolute;top:-4px;height:20px;width:2px;background:var(--tx)}
+ul{margin:6px 0;padding-left:18px}.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;max-width:340px;font-size:13px;text-align:center}.cm div{padding:12px 4px;border-radius:6px;background:var(--bg)}
+.cm .h{background:none;color:var(--mut);padding:4px}.err{color:var(--er);font-size:13px;margin-top:8px}.note{color:var(--mut);font-size:12px}
+svg text{fill:var(--mut);font-size:11px}
+</style></head><body>
+<header><h1>Industrial Machine Failure Prediction</h1><p>Predictive maintenance · AI4I 2020 dataset · Flask + SQLite + scikit-learn</p></header>
+<nav id="nav"></nav>
+<main>
+<section class="tab" id="dash"></section>
+<section class="tab" id="models"></section>
+<section class="tab" id="predict">
+ <div class="card"><h3>Enter live sensor readings</h3>
+ <form id="f">
+  <div><label>Machine ID</label><input name="machine_id" value="M-001"></div>
+  <div><label>Product type</label><select name="type"><option>L</option><option selected>M</option><option>H</option></select></div>
+  <div><label>Air temperature [K]</label><input name="air_temp" type="number" step="0.1" value="300"></div>
+  <div><label>Process temperature [K]</label><input name="process_temp" type="number" step="0.1" value="310"></div>
+  <div><label>Rotational speed [rpm]</label><input name="rpm" type="number" value="1500"></div>
+  <div><label>Torque [Nm]</label><input name="torque" type="number" step="0.1" value="40"></div>
+  <div><label>Tool wear [min]</label><input name="tool_wear" type="number" value="100"></div>
+  <div style="align-self:end"><button class="btn" type="submit">Predict failure risk</button></div>
+ </form><div class="err" id="perr"></div>
+ <div class="res" id="pres"></div></div>
+ <div class="card"><h3>Quick scenarios</h3><button class="btn g" data-s="healthy">Healthy machine</button>
+ <button class="btn g" data-s="wear">Worn tool</button> <button class="btn g" data-s="heat">Heat problem</button> <button class="btn g" data-s="power">Overload</button></div>
+</section>
+<section class="tab" id="thr"></section>
+<section class="tab" id="hist"></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), pct=x=>(x*100).toFixed(1)+"%";
+const api=(u,o)=>fetch(u,o).then(r=>r.json());
+const tabs={dash:"Dashboard (EDA)",models:"Model comparison",predict:"Predict",thr:"Alert threshold",hist:"History"};
+const nav=$("#nav");for(const k in tabs){const b=document.createElement("button");b.textContent=tabs[k];b.onclick=()=>show(k);b.id="b-"+k;nav.append(b)}
+function show(k){document.querySelectorAll(".tab").forEach(e=>e.classList.toggle("on",e.id==k));for(const t in tabs)$("#b-"+t).classList.toggle("on",t==k);if(k=="hist")loadHist()}
+function bars(rows,fmt=v=>v,max){max=max||Math.max(...rows.map(r=>r[1]),1e-9);return rows.map(r=>`<div class="bar"><i>${r[0]}</i><div style="width:${Math.max(1,r[1]/max*60)}%"></div><em>${fmt(r[1])}</em></div>`).join("")}
+let M,S;
+async function init(){
+ [S,M]=await Promise.all([api("/api/summary"),api("/api/metrics")]);
+ $("#dash").innerHTML=`<div class="grid">
+  <div class="card kpi"><span>Records</span><b>${S.rows.toLocaleString()}</b></div>
+  <div class="card kpi"><span>Machine failures</span><b>${S.failures}</b></div>
+  <div class="card kpi"><span>Failure rate</span><b>${pct(S.failure_rate)}</b></div>
+  <div class="card kpi"><span>Class imbalance (normal : failure)</span><b>${S.imbalance_ratio} : 1</b></div></div>
+  <div class="grid"><div class="card"><h3>Failure rate by product type</h3>${bars(S.by_type.map(t=>[t.type+" ("+t.count+")",t.rate]),pct)}</div>
+  <div class="card"><h3>Failures by mode (TWF tool wear · HDF heat · PWF power · OSF overstrain · RNF random)</h3>${bars(Object.entries(S.modes))}</div>
+  <div class="card"><h3>Correlation with failure (engineered features)</h3>${bars(Object.entries(S.correlation).map(([k,v])=>[k,Math.abs(v)]),v=>v.toFixed(2))}</div></div>
+  <div class="card"><h3>Feature distribution – normal vs failure <select id="df" style="width:auto;margin-left:8px">${["tool_wear","torque","rpm","air_temp","process_temp"].map(f=>`<option>${f}</option>`).join("")}</select></h3><div id="hs"></div></div>
+  <div class="card"><h3>Summary statistics</h3><div style="overflow:auto"><table><tr><th></th>${Object.keys(S.describe).map(k=>`<th>${k}</th>`).join("")}</tr>
+  ${["mean","std","min","50%","max"].map(s=>`<tr><td>${s}</td>${Object.values(S.describe).map(c=>`<td>${c[s]}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+ $("#df").onchange=e=>hist(e.target.value);hist("tool_wear");
+ renderModels();renderThr();show("dash")}
+async function hist(f){const d=await api("/api/distribution?feature="+f),W=640,H=170,n=d.normal.length,bw=W/n,mx=Math.max(...d.normal);
+ const sc=Math.max(...d.failure,1);
+ let s=`<svg viewBox="0 0 ${W} ${H+20}" width="100%">`;
+ d.normal.forEach((v,i)=>s+=`<rect x="${i*bw+1}" y="${H-v/mx*H}" width="${bw-2}" height="${v/mx*H}" fill="var(--ac)" opacity=".55"/>`);
+ d.failure.forEach((v,i)=>s+=`<rect x="${i*bw+bw*.25}" y="${H-v/sc*H*.9}" width="${bw*.5}" height="${v/sc*H*.9}" fill="var(--er)" opacity=".85"/>`);
+ s+=`<text x="0" y="${H+14}">${d.edges[0]}</text><text x="${W}" y="${H+14}" text-anchor="end">${d.edges[n]}</text></svg><div class="note"><span style="color:var(--ac)">■</span> normal (scaled to own max) &nbsp;<span style="color:var(--er)">■</span> failure (scaled to own max)</div>`;$("#hs").innerHTML=s}
+const COL=["#2563eb","#16a34a","#d97706","#9333ea"];
+function renderModels(){const c=M.classification,r=M.regression_rul;
+ let roc=`<svg viewBox="0 0 300 300" width="100%" style="max-width:360px"><rect x="30" y="10" width="260" height="260" fill="none" stroke="var(--bd)"/><line x1="30" y1="270" x2="290" y2="10" stroke="var(--bd)" stroke-dasharray="4"/>`;
+ Object.entries(M.roc).forEach(([n,v],i)=>{roc+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" points="${v.fpr.map((x,j)=>`${30+x*260},${270-v.tpr[j]*260}`).join(" ")}"/>`;roc+=`<text x="40" y="${28+i*14}" style="fill:${COL[i]}">${n}</text>`});
+ roc+=`<text x="160" y="292" text-anchor="middle">False positive rate</text><text x="8" y="140" transform="rotate(-90 8 140)" text-anchor="middle">True positive rate</text></svg>`;
+ const cm=M.confusion;
+ $("#models").innerHTML=`<div class="card"><h3>Classification – hold-out test set (threshold 0.5) and 5-fold CV · ${M.split.train} train / ${M.split.test} test</h3><div style="overflow:auto"><table>
+  <tr><th>Model</th><th>Recall</th><th>Precision</th><th>F1</th><th>ROC-AUC</th><th>CV Recall</th><th>CV F1</th><th>CV ROC-AUC</th></tr>
+  ${c.map(m=>`<tr class="${m.model==M.best_model?"best":""}"><td>${m.model}${m.model==M.best_model?" ★":""}</td><td>${m.recall}</td><td>${m.precision}</td><td>${m.f1}</td><td>${m.roc_auc}</td><td>${m.cv_recall}</td><td>${m.cv_f1}</td><td>${m.cv_roc_auc}</td></tr>`).join("")}</table></div>
+  <p class="note">★ best by cross-validated ROC-AUC. Accuracy is deliberately not reported: predicting "no failure" every time would already score ~${pct(1-M.split.failure_rate)}.</p></div>
+  <div class="grid"><div class="card"><h3>ROC curves</h3>${roc}</div>
+  <div class="card"><h3>Random Forest feature importance</h3>${bars(M.importance,v=>v.toFixed(3))}</div>
+  <div class="card"><h3>Confusion matrix – ${M.best_model} @ threshold ${cm.threshold}</h3><div class="cm"><div class="h"></div><div class="h">Pred normal</div><div class="h">Pred failure</div>
+  <div class="h">Actual normal</div><div>${cm.tn}</div><div>${cm.fp}</div><div class="h">Actual failure</div><div>${cm.fn}</div><div>${cm.tp}</div></div></div></div>
+  <div class="card"><h3>Regression – remaining useful life proxy (253 − tool wear) from the other signals</h3><table><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr>
+  ${Object.entries(r).map(([n,v])=>`<tr><td>${n}</td><td>${v.mae}</td><td>${v.rmse}</td><td>${v.r2}</td></tr>`).join("")}</table>
+  <p class="note">R² near zero is an honest result: tool wear is not determined by the other sensors in this dataset, so it cannot be inferred from them.</p></div>`}
+function renderThr(){const T=M.threshold_table;
+ $("#thr").innerHTML=`<div class="card"><h3>Maintenance alert threshold</h3>
+ <p>Failures are expensive and false alarms are cheap, so the default threshold (<b>${M.threshold}</b>) maximises F2 (recall-weighted) on out-of-fold predictions. Move the slider to see the trade-off on the test set.</p>
+ <input type="range" id="sl" min="0" max="${T.length-1}" value="${T.findIndex(x=>x.t==M.threshold)}"><div id="tv" style="margin-top:12px"></div></div>
+ <div class="card"><h3>All thresholds</h3><div style="overflow:auto"><table><tr><th>Threshold</th><th>Precision</th><th>Recall</th><th>F1</th><th>Alerts raised</th></tr>
+ ${T.map(x=>`<tr class="${x.t==M.threshold?"best":""}"><td>${x.t}</td><td>${x.precision}</td><td>${x.recall}</td><td>${x.f1}</td><td>${x.alerts}</td></tr>`).join("")}</table></div></div>`;
+ const up=()=>{const x=T[$("#sl").value];$("#tv").innerHTML=bars([["Threshold",x.t],["Recall",x.recall],["Precision",x.precision],["F1",x.f1]],v=>v.toFixed(2),1)+`<div class="note">${x.alerts} alerts on ${M.split.test} test records</div>`};
+ $("#sl").oninput=up;up()}
+const SC={healthy:[300,310.5,1500,40,40,"M"],wear:[300,310,1500,45,220,"L"],heat:[301,309,1300,40,100,"M"],power:[299,309,1300,70,60,"H"]};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const s=SC[b.dataset.s],f=$("#f");["air_temp","process_temp","rpm","torque","tool_wear"].forEach((k,i)=>f[k].value=s[i]);f.type.value=s[5];f.requestSubmit()});
+$("#f").onsubmit=async e=>{e.preventDefault();$("#perr").textContent="";const d=Object.fromEntries(new FormData(e.target));
+ const r=await api("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
+ if(r.error){$("#perr").textContent=r.error;return}
+ const col={NORMAL:"var(--ok)",WATCH:"var(--wa)",ALERT:"var(--er)"}[r.alert_level],p=$("#pres");p.style.display="block";
+ p.innerHTML=`<span class="pill ${r.alert_level}">${r.alert_level}</span> &nbsp;failure probability <b>${pct(r.probability)}</b> <span class="note">(model: ${r.model}, alert threshold ${r.threshold})</span>
+ <div class="meter"><div style="width:${r.probability*100}%;background:${col}"></div><u style="left:${r.threshold*100}%"></u></div>
+ <div class="note">Estimated tool life left: ~${r.rul_hint_min} min</div>${r.drivers.length?"<b>Risk drivers</b><ul>"+r.drivers.map(x=>`<li>${x}</li>`).join("")+"</ul>":"<div class=note>No known failure rule is triggered.</div>"}`};
+async function loadHist(){const h=await api("/api/history?limit=50");
+ $("#hist").innerHTML=`<div class="card"><h3>Stored predictions (SQLite) <button class="btn g" style="float:right;padding:3px 10px" onclick="clr()">Clear</button></h3>${h.length?`<div style="overflow:auto"><table><tr><th>Time</th><th>Machine</th><th>Type</th><th>Air K</th><th>Proc K</th><th>rpm</th><th>Torque</th><th>Wear</th><th>Prob.</th><th>Level</th></tr>
+ ${h.map(x=>`<tr><td>${x.created_at}</td><td>${x.machine_id}</td><td>${x.type}</td><td>${x.air_temp}</td><td>${x.process_temp}</td><td>${x.rpm}</td><td>${x.torque}</td><td>${x.tool_wear}</td><td>${pct(x.probability)}</td><td><span class="pill ${x.alert_level}" style="font-size:11px">${x.alert_level}</span></td></tr>`).join("")}</table></div>`:"<p class=note>No predictions yet – use the Predict tab.</p>"}</div>`}
+async function clr(){await api("/api/history",{method:"DELETE"});loadHist()}
+init();
+</script></body></html>
